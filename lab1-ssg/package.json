@@ -1,0 +1,9 @@
+{
+  "name": "lab1-ssg",
+  "version": "1.0.0",
+  "description": "SSG 静态站点生成实验",
+  "scripts": {
+    "build": "node build-ssg.js",
+    "preview": "npx serve dist"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "lab1-ssr",
+  "version": "1.0.0",
+  "description": "Express SSR 实验",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
