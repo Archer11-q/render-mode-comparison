@@ -1,0 +1,84 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build CSR
+        working-directory: lab1-csr
+        run: pnpm install --no-frozen-lockfile && VITE_BASE=/render-mode-comparison/csr/ pnpm build
+      - name: Build SSG
+        working-directory: lab1-ssg
+        run: node build-ssg.js
+      - name: Assemble Pages Output
+        run: |
+          mkdir -p pages-out/csr pages-out/ssg
+          cp -r lab1-csr/dist/* pages-out/csr/
+          cp -r lab1-ssg/dist/* pages-out/ssg/
+          cat > pages-out/index.html << 'EOF'
+          <!doctype html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>实验一：CSR / SSR / SSG 渲染对比</title>
+            <style>
+              body { font-family: system-ui, -apple-system, "PingFang SC", sans-serif; max-width: 760px; margin: 3rem auto; padding: 0 1.25rem; color: #0f172a; line-height: 1.7; }
+              .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1.5rem; }
+              .card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; text-decoration: none; color: inherit; display: block; transition: border-color .2s; }
+              .card:hover { border-color: #4f46e5; }
+              .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #4338ca; }
+            </style>
+          </head>
+          <body>
+            <h1>实验一：CSR / SSR / SSG 渲染对比</h1>
+            <p style="color:#475569;">以下为静态托管部署的 CSR 与 SSG 入口（SSR 服务源码见仓库 <code>lab1-ssr/</code>）：</p>
+            <div class="grid">
+              <a class="card" href="./csr/">
+                <span class="tag">CSR · Vite</span>
+                <h3>客户端渲染版</h3>
+                <p style="font-size:14px;color:#64748b;">右键查看源代码时 #app 为空壳，由浏览器执行 JS 动态渲染正文。</p>
+              </a>
+              <a class="card" href="./ssg/">
+                <span class="tag">SSG · Node 构建</span>
+                <h3>静态站点生成版</h3>
+                <p style="font-size:14px;color:#64748b;">构建期已生成完整静态 HTML，源码直接包含正文，零服务端计算。</p>
+              </a>
+            </div>
+          </body>
+          </html>
+          EOF
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages-out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
